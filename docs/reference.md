@@ -179,6 +179,17 @@ interactive `/cd`), with Romp moving its own records alongside. It fires Claude
 Code's `CwdChanged` hook, not `SessionStart`; Romp registers no `CwdChanged`
 hook, so nothing on Romp's side re-runs.
 
+### The Debate button
+
+The new-session picker's **⚖ Debate** button starts a Claude Code session named
+`debate-<MMDD-HHMMSS>` and sends `/plan-debate` as its first message. The name
+is always minted, never the typed one, because a typed name that matches a running
+session would resolve the create to that session and leave the message unsent.
+Directory, billing, tags and host come from the picker as they do for **Create
+session**; the backend is always Claude Code. The `plan-debate` skill itself is not
+part of romp: it lives in your own `~/.claude/skills/`, and a session without it
+answers that the command is unknown.
+
 ## The Romp Postal Service
 
 How sessions message each other, from either side. Inside a session it is an MCP

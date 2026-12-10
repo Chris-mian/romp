@@ -8889,6 +8889,14 @@ function onCreateDirMissing(m: any): void {
     });
 }
 
+// The Debate button's first message and its session name (see the button in openPicker).
+const DEBATE_FIRST_MESSAGE = "/plan-debate";
+function debateSessionName(now: Date): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return "debate-" + two(now.getMonth() + 1) + two(now.getDate())
+    + "-" + two(now.getHours()) + two(now.getMinutes()) + two(now.getSeconds());
+}
+
 function openPicker(pick = false, prompt?: string, allowNew = false) {
   pickMode = pick;
   pickAllowNew = pick && allowNew;
@@ -9043,6 +9051,35 @@ function openPicker(pick = false, prompt?: string, allowNew = false) {
                     dir: dirInput.value.trim(), host: hostSel, ...(auth ? { auth } : {}), ...(tags.length ? { tags } : {}) });
     });
     actions.appendChild(newSess);
+    // "⚖ Debate" (the user 2026-12-10, who wanted a guided plan debate without typing a command): a new
+    // Claude Code session whose first message is DEBATE_FIRST_MESSAGE. The name is always minted: a typed
+    // name matching a running session resolves to it (resolveProvisionalToExisting), which keeps queued
+    // text as a draft and never sends it. The sdk toggle is clicked first so pickerAuthChoice reads the
+    // Billing row it reveals. Enter stays with Create session.
+    const debateBtn = el("button", "picker-action");
+    debateBtn.id = "picker-debate-btn";
+    debateBtn.textContent = "⚖ Debate";
+    debateBtn.title = "start a Claude Code session that clarifies your request, then has two models debate the plan";
+    debateBtn.addEventListener("click", () => {
+      (beWrap.querySelector('.picker-be-opt[data-be="sdk"]') as HTMLElement | null)?.click();
+      const typed = dirInput.value.trim();
+      if (dirStatus && dirStatus.value === typed && !dirStatus.isDir && !dirStatus.canCreate && typed) {
+        pickerError("That folder can't be used. Pick a folder for the debate session, or leave it blank.");
+        dirInput.focus(); dirInput.select();
+        return;
+      }
+      const hostSel = (hostWrap.querySelector(".picker-be-opt.sel") as HTMLElement | null)?.dataset.host || "";
+      const auth = pickerAuthChoice();
+      const tags = Array.from(tgWrap.querySelectorAll<HTMLElement>(".picker-be-opt.sel")).map((x) => x.dataset.tag || "").filter(Boolean);
+      startCreate({ name: debateSessionName(new Date()), backend: "sdk",
+                    dir: typed, host: hostSel, ...(auth ? { auth } : {}), ...(tags.length ? { tags } : {}) });
+      // queued AFTER startCreate: openProvisional's dropProvisional empties the queue
+      if (provisionalId) {
+        provisionalQueue.push(DEBATE_FIRST_MESSAGE);
+        registerOptimistic(provisionalId, DEBATE_FIRST_MESSAGE);
+      }
+    });
+    actions.appendChild(debateBtn);
     // CREATE controls first, the resume list LAST (the user 2026-08-12): typing in the name box
     // re-filters the list, whose height changes with every keystroke — with the list mid-dialog the
     // controls below it jumped around exactly when you were reaching for them. The stable, most-used
