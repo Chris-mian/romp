@@ -167,7 +167,7 @@ test("closing a provisional tab aborts the pending spawn; a FAILED one is a plai
 
 test("the folder question retires the tab and holds what was typed for the retry", () => {
   assert.match(RENDER, /const held = dropProvisional\(\);/);
-  assert.match(RENDER, /pendingCarry = \[\.\.\.held\.queued, held\.draft\]\.filter\(Boolean\)/);
+  assert.match(RENDER, /pendingCarry = \[\.\.\.queued, held\.draft\]\.filter\(Boolean\)/);
   assert.match(RENDER, /if \(ta && pendingCarry\) \{ ta\.value = pendingCarry; growComposer\(ta\); \}/);
 });
 

@@ -411,7 +411,7 @@ test("the switch lives at the foot of the chat tag-lens menu beside Configure ta
 });
 
 test("the picker's Tags row: prefilled from the ACTIVE tab, visible and editable, posted as `tags` on createSession", () => {
-  assert.match(RENDER, /interface CreateReq \{ name: string; backend: string; dir: string; host: string; auth\?: string; tags\?: string\[\] \}/);
+  assert.match(RENDER, /interface CreateReq \{ name: string; backend: string; dir: string; host: string; auth\?: string; tags\?: string\[\]; firstMessage\?: string \}/);
   assert.match(RENDER, /const tgWrap = el\("div", "picker-backend picker-tags"\);/);
   assert.match(RENDER, /const preset = new Set\(activeId \? unions\.filter\(\(u\) => u\.members\.includes\(activeId!\)\)\.map\(\(u\) => u\.name\) : \[\]\);/,
     "the active tab's tags pre-select — never a silent inherit");

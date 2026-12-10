@@ -8853,17 +8853,25 @@ function dirKey(e: KeyboardEvent): boolean {
 // warned into a toast the "Opening…" cue was covering, so the create looked like it silently did
 // nothing for 30 seconds (the user 2026-07-28). The request is remembered so "Create it" can re-send
 // exactly the same create with mkdir set, host and backend included.
-interface CreateReq { name: string; backend: string; dir: string; host: string; auth?: string; tags?: string[] }
+// firstMessage is client-only: queued as the new session's first send, never posted to the kernel, and
+// re-queued by the "Create it and start" retry because it rides lastCreate.
+interface CreateReq { name: string; backend: string; dir: string; host: string; auth?: string; tags?: string[]; firstMessage?: string }
 let lastCreate: CreateReq | null = null;
 
 function startCreate(req: CreateReq, mkdir = false): void {
   lastCreate = req;
   rememberDir(req.host, req.dir);   // what you used on that machine is the right prefill for it next time
-  if (vscodeApi) vscodeApi.postMessage({ type: "createSession", ...req, ...(mkdir ? { mkdir: true } : {}) });
+  const { firstMessage, ...kernelReq } = req;
+  if (vscodeApi) vscodeApi.postMessage({ type: "createSession", ...kernelReq, ...(mkdir ? { mkdir: true } : {}) });
   closePicker();
   // …and the tab is THERE, with a live composer, before the kernel has answered. A remote session's tab
   // arrives host-prefixed, so that is the name the provisional one is matched against on arrival.
   openProvisional(req);
+  // queued AFTER openProvisional, whose dropProvisional empties the queue
+  if (firstMessage && provisionalId) {
+    provisionalQueue.push(firstMessage);
+    registerOptimistic(provisionalId, firstMessage);
+  }
 }
 
 function onCreateDirMissing(m: any): void {
@@ -8871,8 +8879,12 @@ function onCreateDirMissing(m: any): void {
   // what was typed — "Create it and start" re-sends the very same create, so the text belongs to the
   // session that is about to exist, not to whatever tab we happen to fall back to.
   const held = dropProvisional();
-  pendingCarry = [...held.queued, held.draft].filter(Boolean).join("\n\n");
   const req = lastCreate;
+  // the request's own first message is re-queued by the retry (it rides lastCreate), so it stays out of the
+  // carried text — carried, it would land in the composer unsent, or be sent twice on a second create
+  const firstAt = req?.firstMessage ? held.queued.indexOf(req.firstMessage) : -1;
+  const queued = firstAt < 0 ? held.queued : [...held.queued.slice(0, firstAt), ...held.queued.slice(firstAt + 1)];
+  pendingCarry = [...queued, held.draft].filter(Boolean).join("\n\n");
   showConfirm("That folder isn't there",
     createDirPrompt(String(m.name), (m.status || null) as DirStatus | null, String(m.dir || "")),
     [{ label: "Create it and start", value: "create" }, { label: "Edit the path", value: "edit" }],
@@ -9054,30 +9066,26 @@ function openPicker(pick = false, prompt?: string, allowNew = false) {
     // "⚖ Debate" (the user 2026-12-10, who wanted a guided plan debate without typing a command): a new
     // Claude Code session whose first message is DEBATE_FIRST_MESSAGE. The name is always minted: a typed
     // name matching a running session resolves to it (resolveProvisionalToExisting), which keeps queued
-    // text as a draft and never sends it. The sdk toggle is clicked first so pickerAuthChoice reads the
-    // Billing row it reveals. Enter stays with Create session.
+    // text as a draft and never sends it. The sdk toggle is clicked before pickerAuthChoice so it reads
+    // the Billing row it reveals. Enter stays with Create session.
     const debateBtn = el("button", "picker-action");
     debateBtn.id = "picker-debate-btn";
     debateBtn.textContent = "⚖ Debate";
     debateBtn.title = "start a Claude Code session that clarifies your request, then has two models debate the plan";
     debateBtn.addEventListener("click", () => {
-      (beWrap.querySelector('.picker-be-opt[data-be="sdk"]') as HTMLElement | null)?.click();
       const typed = dirInput.value.trim();
       if (dirStatus && dirStatus.value === typed && !dirStatus.isDir && !dirStatus.canCreate && typed) {
         pickerError("That folder can't be used. Pick a folder for the debate session, or leave it blank.");
         dirInput.focus(); dirInput.select();
         return;
       }
+      // only once the click is going ahead, so a refused one leaves the picker's Backend as it was
+      (beWrap.querySelector('.picker-be-opt[data-be="sdk"]') as HTMLElement | null)?.click();
       const hostSel = (hostWrap.querySelector(".picker-be-opt.sel") as HTMLElement | null)?.dataset.host || "";
       const auth = pickerAuthChoice();
       const tags = Array.from(tgWrap.querySelectorAll<HTMLElement>(".picker-be-opt.sel")).map((x) => x.dataset.tag || "").filter(Boolean);
-      startCreate({ name: debateSessionName(new Date()), backend: "sdk",
+      startCreate({ name: debateSessionName(new Date()), backend: "sdk", firstMessage: DEBATE_FIRST_MESSAGE,
                     dir: typed, host: hostSel, ...(auth ? { auth } : {}), ...(tags.length ? { tags } : {}) });
-      // queued AFTER startCreate: openProvisional's dropProvisional empties the queue
-      if (provisionalId) {
-        provisionalQueue.push(DEBATE_FIRST_MESSAGE);
-        registerOptimistic(provisionalId, DEBATE_FIRST_MESSAGE);
-      }
     });
     actions.appendChild(debateBtn);
     // CREATE controls first, the resume list LAST (the user 2026-08-12): typing in the name box

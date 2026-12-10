@@ -34,7 +34,8 @@ test("createSession carries the chosen dir, alongside name + backend", () => {
   // (…and the Tags row's picks since tab groups, 2026-09-04 — omitted like auth when nothing is picked)
   assert.match(RENDER, /const backend = beSel\?\.dataset\.be \|\| effectiveDefaultBackend\(loadSettings\(\)\.backend\);/);   // the EFFECTIVE default since T288
   assert.match(RENDER, /startCreate\(\{ name, backend,\s*\n\s*dir: dirInput\.value\.trim\(\), host: hostSel, \.\.\.\(auth \? \{ auth \} : \{\}\), \.\.\.\(tags\.length \? \{ tags \} : \{\}\) \}\)/);
-  assert.match(RENDER, /vscodeApi\.postMessage\(\{ type: "createSession", \.\.\.req/);
+  // …everything but the client-only firstMessage (the Debate button's queued send), which the kernel never sees
+  assert.match(RENDER, /const \{ firstMessage, \.\.\.kernelReq \} = req;\s*\n\s*if \(vscodeApi\) vscodeApi\.postMessage\(\{ type: "createSession", \.\.\.kernelReq/);
 });
 
 test("the dir field is prefilled with the gear default and hidden in pick-mode", () => {

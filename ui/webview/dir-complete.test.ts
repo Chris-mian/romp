@@ -155,7 +155,7 @@ test("a missing directory raises the create-or-edit choice, and Create re-sends 
   // typed for the retry — "Create it and start" re-sends the same create, so the text is still that
   // session's, not the fallback tab's.)
   assert.match(RENDER, /const held = dropProvisional\(\);/);
-  assert.match(RENDER, /pendingCarry = \[\.\.\.held\.queued, held\.draft\]\.filter\(Boolean\)/);
+  assert.match(RENDER, /pendingCarry = \[\.\.\.queued, held\.draft\]\.filter\(Boolean\)/);
   assert.match(RENDER, /\{ label: "Create it and start", value: "create" \}, \{ label: "Edit the path", value: "edit" \}/);
   assert.match(RENDER, /if \(v === "create"\) \{ startCreate\(req, true\); return; \}/);
   assert.match(RENDER, /\.\.\.\(mkdir \? \{ mkdir: true \} : \{\}\)/, "mkdir rides the same message");

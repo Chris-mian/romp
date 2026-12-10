@@ -55,7 +55,7 @@ test("the pick rides createSession, omitted when the row is hidden or written-ou
   assert.match(RENDER, /function pickerAuthChoice\(\): string/);
   // (the picker's Tags row rides the same create since tab groups, 2026-09-04 — omitted the same way when nothing is picked)
   assert.match(RENDER, /host: hostSel, \.\.\.\(auth \? \{ auth \} : \{\}\), \.\.\.\(tags\.length \? \{ tags \} : \{\}\) \}\);/);
-  assert.match(RENDER, /interface CreateReq \{ name: string; backend: string; dir: string; host: string; auth\?: string; tags\?: string\[\] \}/);
+  assert.match(RENDER, /interface CreateReq \{ name: string; backend: string; dir: string; host: string; auth\?: string; tags\?: string\[\]; firstMessage\?: string \}/);
   // text mode sends nothing — the kernel default IS the single choice, and a stale .sel from a
   // previously-selected both-offering host must not ride along
   assert.match(RENDER, /if \(!sel \|\| sel\.style\.display === "none"\) return "";/);
