@@ -224,5 +224,16 @@ else
     fi
 fi
 
-echo "romp-codex-setup: done. If this machine hasn't logged in yet, run: codex login"
+# Suggest a login only when there is none: `codex login` deletes the saved credentials as soon as it
+# starts, even if it is then cancelled, so telling a logged-in machine to run it can log it out.
+_cli=""
+if [ -n "${_bundled:-}" ] && [ -x "$_bundled" ]; then _cli="$_bundled"; else _cli="$(command -v codex 2>/dev/null || true)"; fi
+if [ -n "$_cli" ] && _login="$("$_cli" login status 2>&1 </dev/null)"; then
+    echo "romp-codex-setup: done. Codex is already logged in (${_login%%$'\n'*}); no login needed."
+    echo "romp-codex-setup: running \`codex login\` again would replace this login, and cancelling it leaves the machine logged out."
+else
+    echo "romp-codex-setup: done. This machine is not logged in to Codex yet. Log in once, either way:"
+    echo "  API key:          printenv OPENAI_API_KEY | codex login --with-api-key"
+    echo "  ChatGPT account:  codex login   (over ssh: codex login --device-auth)"
+fi
 echo "romp-codex-setup: restart the ROMP kernel to use the updated runtime in an already-running backend."

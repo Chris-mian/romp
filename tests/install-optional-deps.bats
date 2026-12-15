@@ -445,6 +445,33 @@ EOF
     [ -d "$VENV/lib/python3.14" ] && [ ! -d "$VENV/lib/python3.12" ]
 }
 
+@test "romp-codex-setup: a machine already logged in is not told to run codex login" {
+    # `codex login` deletes the saved credentials the moment it starts, so the hint itself logged machines out.
+    write_stub_py "$STUB/python3.12" 3.12
+    printf '#!/usr/bin/env bash\n[ "$*" = "login status" ] && { echo "Logged in using an API key"; exit 0; }\nexit 2\n' > "$STUB/codex"
+    chmod +x "$STUB/codex"
+
+    PATH="$(bare_path)" run "$ROMP_DIR/bin/romp-codex-setup"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Codex is already logged in (Logged in using an API key); no login needed."* ]]
+    [[ "$output" != *"not logged in to Codex yet"* ]]
+}
+
+@test "romp-codex-setup: a machine not logged in is told both ways to log in" {
+    write_stub_py "$STUB/python3.12" 3.12
+    printf '#!/usr/bin/env bash\necho "Not logged in"; exit 1\n' > "$STUB/codex"
+    chmod +x "$STUB/codex"
+
+    PATH="$(bare_path)" run "$ROMP_DIR/bin/romp-codex-setup"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"not logged in to Codex yet"* ]]
+    [[ "$output" == *"codex login --with-api-key"* ]]
+    [[ "$output" == *"codex login --device-auth"* ]]
+    [[ "$output" != *"already logged in"* ]]
+}
+
 # ── installs ship a PRODUCTION bundle ────────────────────────────────────────
 # Without --production the dashboard shipped a development build: render.js, the chat pane's
 # code, was 578 KB of unminified JS the browser parsed before anything appeared (a slow chat
